@@ -2,13 +2,9 @@ export enum AppView {
   INTELLIGENCE = 'intelligence',
   VISION = 'vision',
   PRESENCE = 'presence',
+  TOOLS = 'tools',
 }
-
-export interface GroundingSource {
-  title?: string;
-  uri?: string;
-}
-
+export interface GroundingSource { title?: string; uri?: string; }
 export interface ChatMessage {
   id: string;
   role: 'user' | 'model';
@@ -16,7 +12,6 @@ export interface ChatMessage {
   timestamp: number;
   sources?: GroundingSource[];
 }
-
 export interface GenerationResult {
   id: string;
   type: 'image' | 'video';
