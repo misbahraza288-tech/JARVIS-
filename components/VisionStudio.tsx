@@ -1,186 +1,63 @@
-
 import React, { useState } from 'react';
-import { Sparkles, Image as ImageIcon, Video, Download, RefreshCw, Loader2, Wand2, Info } from 'lucide-react';
-import { generateImage, generateVideo } from '../services/geminiService';
+import { Download, Image as ImageIcon, LoaderCircle, Sparkles, Video } from 'lucide-react';
 import { GenerationResult } from '../types';
+import { generateImage, generateVideo } from '../services/geminiService';
 
 const VisionStudio: React.FC = () => {
-  const [prompt, setPrompt] = useState('');
   const [mode, setMode] = useState<'image' | 'video'>('image');
+  const [prompt, setPrompt] = useState('');
+  const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<GenerationResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [hasApiKey, setHasApiKey] = useState(false);
+  const [error, setError] = useState('');
 
-  const checkAndPromptApiKey = async () => {
-    if (typeof window.aistudio === 'undefined') return true; // Local dev mock
-    const selected = await window.aistudio.hasSelectedApiKey();
-    if (!selected) {
-      await window.aistudio.openSelectKey();
-    }
-    return true;
-  };
-
-  const handleGenerate = async () => {
-    if (!prompt.trim()) return;
-    
-    setLoading(true);
-    await checkAndPromptApiKey();
-
-    const newId = Date.now().toString();
-    const placeholder: GenerationResult = {
-      id: newId,
-      type: mode,
-      url: '',
-      prompt: prompt,
-      status: 'loading'
-    };
-    
-    setResults(prev => [placeholder, ...prev]);
-
+  const create = async () => {
+    const value = prompt.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setError('');
+    const id = crypto.randomUUID();
+    setResults(current => [{ id, type: mode, url: '', prompt: value, status: 'loading' }, ...current]);
     try {
-      let url = '';
-      if (mode === 'image') {
-        url = await generateImage(prompt, "1K");
-      } else {
-        url = await generateVideo(prompt);
-      }
-
-      setResults(prev => prev.map(res => 
-        res.id === newId ? { ...res, url, status: 'completed' } : res
-      ));
-    } catch (error) {
-      console.error(error);
-      setResults(prev => prev.map(res => 
-        res.id === newId ? { ...res, status: 'error' } : res
-      ));
-    } finally {
-      setLoading(false);
+      const url = mode === 'image' ? await generateImage(value) : await generateVideo(value);
+      setResults(current => current.map(item => item.id === id ? { ...item, url, status: 'completed' } : item));
       setPrompt('');
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Generation failed. Please try again.';
+      setError(message);
+      setResults(current => current.map(item => item.id === id ? { ...item, status: 'error' } : item));
+    } finally {
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="p-8 h-full flex flex-col">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 h-full">
-        {/* Controls */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="glass p-6 rounded-3xl space-y-6 border-gray-800 shadow-xl">
-            <h3 className="font-bold text-lg flex items-center gap-2">
-              <Wand2 className="text-blue-500 w-5 h-5" />
-              Creator Settings
-            </h3>
-            
-            <div className="flex p-1 bg-gray-950 rounded-xl border border-gray-800">
-              <button 
-                onClick={() => setMode('image')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === 'image' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'
-                }`}
-              >
-                <ImageIcon className="w-4 h-4" /> Image
-              </button>
-              <button 
-                onClick={() => setMode('video')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === 'video' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'
-                }`}
-              >
-                <Video className="w-4 h-4" /> Video
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <label className="text-xs font-bold text-gray-500 uppercase">Prompt</label>
-              <textarea 
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder={mode === 'image' ? "A hyper-realistic cyberpunk city at dusk..." : "A neon hologram of a cat driving at top speed..."}
-                className="w-full h-32 bg-gray-950 border border-gray-800 rounded-xl p-4 text-sm focus:border-blue-500 outline-none resize-none transition-colors"
-              />
-            </div>
-
-            <button 
-              onClick={handleGenerate}
-              disabled={loading || !prompt.trim()}
-              className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-gray-800 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-600/20"
-            >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-              Generate {mode === 'image' ? "Art" : "Video"}
-            </button>
-
-            <div className="bg-blue-500/10 p-4 rounded-xl border border-blue-500/20 flex gap-3">
-              <Info className="w-12 h-12 text-blue-400 shrink-0" />
-              <p className="text-[11px] text-blue-300 leading-relaxed">
-                {mode === 'image' ? 'Gemini 3 Pro Image supports 1K, 2K, and 4K resolutions with superior prompt adherence.' : 'Veo 3.1 Fast provides rapid video generation up to 1080p resolution in seconds.'}
-              </p>
-            </div>
-          </div>
+  return <section className="space-y-7">
+    <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8c98a9]">Make something worth sharing</p><h2 className="mt-2 font-['Manrope'] text-2xl font-bold tracking-[-0.05em] text-[#1b2b43] md:text-3xl">Vision studio</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#8490a1]">Create images or short video concepts from a prompt. Availability and usage costs depend on your Gemini API project.</p></div>
+    <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="h-fit rounded-[24px] border border-[#e5eaf0] bg-white p-5 shadow-[0_10px_32px_rgba(31,48,73,0.045)]">
+        <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-[#9aa4b2]">Creation settings</p>
+        <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#f3f5f8] p-1">
+          <button onClick={() => setMode('image')} className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition ${mode === 'image' ? 'bg-white text-[#294666] shadow-sm' : 'text-[#8994a4]'}`}><ImageIcon size={15} /> Image</button>
+          <button onClick={() => setMode('video')} className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition ${mode === 'video' ? 'bg-white text-[#294666] shadow-sm' : 'text-[#8994a4]'}`}><Video size={15} /> Video</button>
         </div>
-
-        {/* Display Area */}
-        <div className="lg:col-span-3">
-          <div className="h-full bg-gray-950/30 rounded-3xl border border-dashed border-gray-800 flex flex-col items-center justify-start p-6 overflow-y-auto">
-            {results.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 opacity-50">
-                <Sparkles className="w-16 h-16 text-gray-700" />
-                <div>
-                  <h4 className="text-xl font-medium text-gray-400">Studio is empty</h4>
-                  <p className="text-sm text-gray-600">Start creating to populate your gallery</p>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-                {results.map((res) => (
-                  <div key={res.id} className="glass rounded-2xl overflow-hidden group border-gray-800 hover:border-blue-500/30 transition-all shadow-lg">
-                    <div className="aspect-video bg-gray-900 relative">
-                      {res.status === 'loading' ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                           <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-                           <p className="text-xs text-gray-500 animate-pulse">Lumina is imagining your {res.type}...</p>
-                        </div>
-                      ) : res.status === 'error' ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-red-500/5">
-                           <RefreshCw className="w-8 h-8 text-red-500/50" />
-                           <p className="text-xs text-red-500/70 font-medium">Generation Failed</p>
-                        </div>
-                      ) : (
-                        <>
-                          {res.type === 'image' ? (
-                            <img src={res.url} alt={res.prompt} className="w-full h-full object-cover" />
-                          ) : (
-                            <video src={res.url} autoPlay loop muted className="w-full h-full object-cover" />
-                          )}
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                            <button 
-                              onClick={() => window.open(res.url)}
-                              className="bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md"
-                            >
-                              <Download className="w-6 h-6 text-white" />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    <div className="p-4 bg-gray-900/50">
-                      <p className="text-xs text-gray-400 line-clamp-2">{res.prompt}</p>
-                      <div className="mt-2 flex items-center justify-between">
-                         <span className="text-[10px] font-bold uppercase tracking-widest text-blue-500/80">
-                           {res.type === 'image' ? 'Imagen Model' : 'Veo 3.1 Fast'}
-                         </span>
-                         <span className="text-[10px] text-gray-600">
-                           {new Date(parseInt(res.id)).toLocaleTimeString()}
-                         </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <label className="mt-5 block text-xs font-semibold text-[#53647b]" htmlFor="vision-prompt">Describe what you want</label>
+        <textarea id="vision-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} rows={6} maxLength={4000} placeholder={mode === 'image' ? 'A quiet modern workspace in warm morning light…' : 'A slow cinematic shot of a mountain road at sunrise…'} className="mt-2 w-full resize-y rounded-xl border border-[#e4e9ef] bg-[#fbfcfd] p-3 text-sm leading-6 text-[#26364d] outline-none transition focus:border-[#9db1c8] focus:bg-white" />
+        <div className="mt-1 text-right text-[10px] text-[#a0a9b6]">{prompt.length}/4000</div>
+        <button onClick={() => void create()} disabled={!prompt.trim() || busy} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#203a5d] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#2c4c75] disabled:cursor-not-allowed disabled:opacity-40">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Sparkles size={16} />} Generate {mode}</button>
+        {error && <p role="alert" className="mt-3 rounded-xl border border-[#f0d9d5] bg-[#fff8f6] px-3 py-2 text-xs leading-5 text-[#a14e42]">{error}</p>}
+        <p className="mt-4 text-[11px] leading-5 text-[#9aa4b2]">Generation can use paid API quota. Check your Google AI project limits before creating.</p>
+      </div>
+      <div className="min-h-[390px] rounded-[24px] border border-[#e5eaf0] bg-white p-4 shadow-[0_10px_32px_rgba(31,48,73,0.035)] md:p-5">
+        {results.length === 0 ? <div className="grid min-h-[350px] place-items-center text-center"><div><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#f0f3f7] text-[#8194aa]"><Sparkles size={24} /></div><h3 className="mt-4 text-sm font-semibold text-[#42536b]">Your creations will appear here</h3><p className="mt-1 text-xs text-[#9aa4b2]">Start with a clear prompt in the panel.</p></div></div> : <div className="grid gap-4 sm:grid-cols-2">
+          {results.map(item => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e8edf2] bg-[#fbfcfd]">
+            <div className="relative aspect-video bg-[#f0f3f6]">
+              {item.status === 'loading' ? <div className="grid h-full place-items-center text-xs text-[#8290a2]"><div className="text-center"><LoaderCircle className="mx-auto mb-2 animate-spin" size={22} />Creating {item.type}…</div></div> : item.status === 'error' ? <div className="grid h-full place-items-center text-xs text-[#a14e42]">Generation failed</div> : item.type === 'image' ? <img src={item.url} alt={item.prompt} className="h-full w-full object-cover" /> : <video src={item.url} controls playsInline className="h-full w-full object-cover" />}
+            </div>
+            <div className="flex items-start justify-between gap-3 p-3"><p className="line-clamp-3 text-xs leading-5 text-[#69778a]">{item.prompt}</p>{item.status === 'completed' && <a href={item.url} download={'jarvis-' + item.type + '-' + item.id} className="shrink-0 rounded-lg border border-[#e1e7ee] bg-white p-2 text-[#59718c] hover:bg-[#f3f6f9]" aria-label="Download creation"><Download size={15} /></a>}</div>
+          </article>)}
+        </div>}
       </div>
     </div>
-  );
+  </section>;
 };
 
 export default VisionStudio;
