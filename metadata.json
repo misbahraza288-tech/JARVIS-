@@ -1,6 +1,6 @@
 {
-  "name": "Lumina AI Studio",
-  "description": "A world-class multimodal AI suite featuring real-time voice/video interaction, high-fidelity image generation, and search-grounded intelligence powered by Gemini.",
+  "name": "JARVIS — Personal AI Workspace",
+  "description": "A practical Gemini-powered workspace for research chat, image and video generation, and local camera and microphone checks.",
   "requestFramePermissions": [
     "camera",
     "microphone"
