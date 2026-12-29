@@ -10,6 +10,12 @@ const PresenceLive: React.FC = () => {
 
   useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), []);
 
+  useEffect(() => {
+    if (cameraOn && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOn]);
+
   const updateDevices = async (nextCamera: boolean, nextMic: boolean) => {
     setError('');
     streamRef.current?.getTracks().forEach(track => track.stop());
