@@ -1,6 +1,6 @@
 # JARVIS — Personal AI Workspace
 
-JARVIS is a lightweight personal AI workspace built with React, TypeScript, Node.js and Google's Gemini API. It combines research chat, browser-native voice controls, local conversation memory, image/video generation and a small utilities area.
+JARVIS is a lightweight personal AI workspace built with React, TypeScript, Node.js and Google's Gemini API. It combines research chat, browser-based voice input and output, local conversation history, image/video generation and utilities.
 
 This project is actively evolving. Features are described as they currently work; a visual preview is not presented as a completed AI integration.
 
@@ -18,12 +18,12 @@ This project is actively evolving. Features are described as they currently work
 - Speech input uses the browser Web Speech API when supported.
 - Speech output uses the browser's speech synthesis voices.
 - Hindi speech recognition is selected by default.
-- Voice availability and voice quality vary by browser, operating system and installed voices. This is not Gemini Live streaming.
+- Voice availability and voice quality vary by browser, operating system and installed voices.
 
 ### Vision Studio
 - Image and video generation through Gemini API models.
 - Model access, quota and billing depend on the Google AI project attached to the server key.
-- Generated media is currently held in the browser session; it is not a permanent cloud gallery.
+- Generated media is currently held in the browser session; it is not a permanent gallery.
 
 ### Tools & utilities
 - A calculator with a small arithmetic parser (no JavaScript eval).
@@ -34,7 +34,6 @@ This project is actively evolving. Features are described as they currently work
 - Local camera and microphone permission check.
 - Camera preview stays in the browser tab.
 - No camera or microphone stream is sent to Gemini.
-- This is not a live AI conversation.
 
 ## Technology
 
@@ -95,9 +94,7 @@ The server validates request sizes and applies a basic in-memory per-IP rate lim
 
 ## Current limitations
 
-- No user accounts, cloud sync, encrypted server-side memory or multi-device history.
-- No Gemini Live streaming session yet.
-- No autonomous desktop control, email sending, messaging, payments or third-party agent marketplace integration.
+- No user accounts or multi-device history.
 - Browser voice features are not available in every browser.
 - Image/video generation model identifiers and access can change. Confirm availability in your Google AI project.
 - The in-memory rate limiter is intended for basic protection during development, not a public multi-user launch.
